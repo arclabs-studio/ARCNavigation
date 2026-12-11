@@ -285,6 +285,52 @@ class NotificationHandler {
 }
 ```
 
+## Split Navigation
+
+A ``NavigationStyle/split`` router keeps the shown route in
+``Router/selection`` instead of the path. The detail column holds its own
+`NavigationStack`: values pushed there with `NavigationLink(value:)` go onto
+``Router/path``.
+
+| Call | Stack router | Split router |
+|---|---|---|
+| `navigate(to:)` | Pushes the route | Selects the route and clears the detail stack |
+| `pop()` | Pops one screen | Pops the detail stack; once empty, clears the selection |
+| `popTo(_:)` | Pops to the route | With the selection, clears the detail stack |
+| `popToRoot()` | Clears the stack | Clears the detail stack and the selection |
+
+### Collapsed Widths
+
+When the split view collapses into one column, ``Router/compactColumn``
+decides which column is on top. ``Router/navigate(to:)`` sets it to
+`.detail`. The system back button sets it to `.sidebar` and leaves the
+selection in place, so the item is still selected when the window widens
+again. ``Router/isEmpty`` and ``TabRouter/isShowingDetail`` count the
+selection, so on a collapsed width they report a detail even while the
+sidebar is on top.
+
+### Keeping Selections Valid
+
+When the item behind a selection is deleted, clear it so the detail column
+falls back to the placeholder:
+
+```swift
+tabRouter.clearSelections { route in
+    !existingIDs.contains(route.itemID)
+}
+```
+
+Compare stable identifiers rather than whole values: a route that carries an
+updated model is not equal to the one that was selected.
+
+### Path Synchronization
+
+The system shortens ``Router/path`` through its binding when the user taps
+the back button or swipes. The router trims ``Router/currentRoutes`` to
+match. Only pushes made through the router are mirrored in
+``Router/currentRoutes``; values pushed by `NavigationLink(value:)` live in
+the path alone.
+
 ## Best Practices
 
 ### 1. Keep Routes Focused

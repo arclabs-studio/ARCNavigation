@@ -53,6 +53,12 @@ import SwiftUI
 /// - ``popToRoot()``
 /// - ``popTo(_:)``
 ///
+/// ### Split Navigation
+/// - ``style``
+/// - ``selection``
+/// - ``compactColumn``
+/// - ``clearSelection(where:)``
+///
 /// ### State Inspection
 /// - ``currentRoutes``
 /// - ``isEmpty``
@@ -87,6 +93,25 @@ public final class Router<R: Route> {
         didSet { trimRoutesToPath() }
     }
 
+    /// How this router presents routes. Fixed at initialization.
+    public let style: NavigationStyle
+
+    /// The route shown in the detail column of a split view.
+    ///
+    /// Always `nil` for a ``NavigationStyle/stack`` router. For a
+    /// ``NavigationStyle/split`` router, ``navigate(to:)`` sets it and
+    /// ``pop()`` or ``popToRoot()`` clear it. Going back on a collapsed split
+    /// view (the system back button) keeps it, so the same item is still
+    /// selected when the view expands again.
+    public private(set) var selection: R?
+
+    /// The column a collapsed split view shows on top.
+    ///
+    /// Bound to `NavigationSplitView(preferredCompactColumn:)`. The system
+    /// writes ``NavigationSplitViewColumn/sidebar`` here when the user goes
+    /// back on a narrow width; that write never clears ``selection``.
+    public internal(set) var compactColumn: NavigationSplitViewColumn = .sidebar
+
     /// Enables or disables logging for navigation operations.
     ///
     /// When enabled, the router logs navigation events using ARCLogger.
@@ -97,19 +122,24 @@ public final class Router<R: Route> {
 
     /// Creates a new router instance.
     ///
-    /// The router starts with an empty navigation stack.
+    /// The router starts with an empty navigation stack and no selection.
     ///
-    /// - Parameter loggingEnabled: Whether to log navigation operations. Defaults to `false`.
-    public init(loggingEnabled: Bool = false) {
+    /// - Parameters:
+    ///   - loggingEnabled: Whether to log navigation operations. Defaults to `false`.
+    ///   - style: How the router presents routes. Defaults to ``NavigationStyle/stack``.
+    public init(loggingEnabled: Bool = false, style: NavigationStyle = .stack) {
         self.loggingEnabled = loggingEnabled
+        self.style = style
     }
 
     // MARK: Core Navigation
 
     /// Navigates to a new route.
     ///
-    /// Pushes the specified route onto the navigation stack, causing the
-    /// corresponding view to be displayed.
+    /// A ``NavigationStyle/stack`` router pushes the route onto the
+    /// navigation stack. A ``NavigationStyle/split`` router makes it the
+    /// ``selection``, clears anything pushed on top of the previous one, and
+    /// brings the detail column to the top on narrow widths.
     ///
     /// - Parameter route: The destination route to navigate to.
     ///
@@ -119,6 +149,11 @@ public final class Router<R: Route> {
     /// router.navigate(to: .profile(userID: "123"))
     /// ```
     public func navigate(to route: R) {
+        if style == .split {
+            select(route)
+            return
+        }
+
         routes.append(route)
         path.append(route)
 
@@ -133,12 +168,21 @@ public final class Router<R: Route> {
     /// Removes the topmost route from the stack, navigating back to the
     /// previous screen. If the stack is empty, this method does nothing.
     ///
+    /// A ``NavigationStyle/split`` router pops the detail column's stack
+    /// while it holds anything. Once it is empty, `pop()` clears the
+    /// ``selection`` and shows the sidebar on narrow widths.
+    ///
     /// ## Example
     ///
     /// ```swift
     /// router.pop()
     /// ```
     public func pop() {
+        if style == .split {
+            popSplit()
+            return
+        }
+
         guard let poppedRoute = routes.last, !path.isEmpty else {
             if loggingEnabled {
                 logger.warning("Pop called on empty stack")
@@ -157,7 +201,8 @@ public final class Router<R: Route> {
     /// Pops all screens and returns to the root view.
     ///
     /// Removes all routes from the navigation stack, returning to the
-    /// initial root view of the navigation hierarchy.
+    /// initial root view of the navigation hierarchy. A
+    /// ``NavigationStyle/split`` router also clears its ``selection``.
     ///
     /// ## Example
     ///
@@ -167,6 +212,10 @@ public final class Router<R: Route> {
     public func popToRoot() {
         let previousCount = routes.count
         path.removeLast(path.count)
+        if selection != nil {
+            selection = nil
+            compactColumn = .sidebar
+        }
 
         if loggingEnabled {
             logger.debug("Popped to root", metadata: ["routesRemoved": .public(String(previousCount))])
@@ -179,6 +228,9 @@ public final class Router<R: Route> {
     /// the top. If the route doesn't exist in the stack, this method
     /// does nothing.
     ///
+    /// Passing the current ``selection`` of a ``NavigationStyle/split``
+    /// router clears the detail column's stack and keeps the selection.
+    ///
     /// - Parameter route: The target route to navigate back to.
     ///
     /// ## Example
@@ -190,6 +242,14 @@ public final class Router<R: Route> {
     /// router.popTo(.home)  // Pops settings and profile
     /// ```
     public func popTo(_ route: R) {
+        if style == .split, route == selection {
+            path.removeLast(path.count)
+            if loggingEnabled {
+                logger.debug("Popped to selection", metadata: ["targetRoute": .public(String(describing: route))])
+            }
+            return
+        }
+
         guard let index = routes.firstIndex(of: route) else {
             if loggingEnabled {
                 logger.warning("PopTo failed: route not in stack",
@@ -210,7 +270,62 @@ public final class Router<R: Route> {
         }
     }
 
+    // MARK: Split Navigation
+
+    /// Clears the ``selection`` when it matches a predicate.
+    ///
+    /// Use it to drop a selection whose underlying data no longer exists,
+    /// for example after the item was deleted elsewhere. The detail column's
+    /// stack is cleared too, and narrow widths go back to the sidebar.
+    ///
+    /// - Parameter shouldClear: Returns `true` for a selection to clear.
+    public func clearSelection(where shouldClear: (R) -> Bool) {
+        guard let current = selection, shouldClear(current) else { return }
+
+        path.removeLast(path.count)
+        selection = nil
+        compactColumn = .sidebar
+
+        if loggingEnabled {
+            logger.debug("Cleared selection", metadata: ["route": .public(String(describing: current))])
+        }
+    }
+
     // MARK: Private Helpers
+
+    private func select(_ route: R) {
+        path.removeLast(path.count)
+        selection = route
+        compactColumn = .detail
+
+        if loggingEnabled {
+            logger.debug("Selected route", metadata: ["route": .public(String(describing: route))])
+        }
+    }
+
+    private func popSplit() {
+        if !path.isEmpty {
+            path.removeLast()
+            if loggingEnabled {
+                logger.debug("Popped detail stack", metadata: ["stackSize": .public(String(path.count))])
+            }
+            return
+        }
+
+        guard let previous = selection else {
+            if loggingEnabled {
+                logger.warning("Pop called with no selection")
+            }
+            return
+        }
+
+        selection = nil
+        compactColumn = .sidebar
+
+        if loggingEnabled {
+            logger.debug("Cleared selection", metadata: ["route": .public(String(describing: previous))])
+        }
+    }
 
     /// Drops tracked routes the path no longer holds.
     ///
@@ -240,16 +355,17 @@ public final class Router<R: Route> {
 
     /// Indicates whether the navigation stack is empty.
     ///
-    /// Returns `true` when no routes have been pushed onto the stack,
-    /// meaning the user is at the root view.
+    /// Returns `true` when no routes have been pushed onto the stack and
+    /// nothing is selected, meaning the user is at the root view.
     public var isEmpty: Bool {
-        routes.isEmpty
+        routes.isEmpty && selection == nil
     }
 
     /// The number of screens in the navigation stack.
     ///
-    /// Returns `0` when at the root view.
+    /// Returns `0` when at the root view. A ``selection`` counts as one
+    /// screen.
     public var count: Int {
-        routes.count
+        routes.count + (selection == nil ? 0 : 1)
     }
 }

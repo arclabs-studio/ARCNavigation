@@ -75,6 +75,9 @@ public final class TabRouter<Tab: NavigationTab, R: Route> {
     /// Dedicated router for search context navigation.
     private var searchRouter: Router<R>
 
+    /// Tabs whose routers use ``NavigationStyle/split``.
+    private let splitTabs: Set<Tab>
+
     /// Logger instance for tab navigation operations.
     private let logger = ARCLogger(subsystem: "studio.arclabs.ARCNavigation",
                                    category: "TabRouter")
@@ -107,13 +110,20 @@ public final class TabRouter<Tab: NavigationTab, R: Route> {
     /// - Parameters:
     ///   - initialTab: The tab to start on. Defaults to the first case of the tab enum.
     ///   - loggingEnabled: Whether to log navigation operations. Defaults to `false`.
-    public init(initialTab: Tab? = nil, loggingEnabled: Bool = false) {
+    ///   - splitTabs: Tabs whose routers use ``NavigationStyle/split``. Host each one with
+    ///     `.withTabSplitNavigation(_:for:placeholder:destination:)`. Defaults to none.
+    ///   - searchStyle: The style of the ``search`` router. Defaults to ``NavigationStyle/stack``.
+    public init(initialTab: Tab? = nil,
+                loggingEnabled: Bool = false,
+                splitTabs: Set<Tab> = [],
+                searchStyle: NavigationStyle = .stack) {
         guard let tab = initialTab ?? Tab.allCases.first else {
             preconditionFailure("NavigationTab must have at least one case")
         }
         activeTab = tab
         self.loggingEnabled = loggingEnabled
-        searchRouter = Router<R>(loggingEnabled: loggingEnabled)
+        self.splitTabs = splitTabs
+        searchRouter = Router<R>(loggingEnabled: loggingEnabled, style: searchStyle)
     }
 
     // MARK: - Router Access
@@ -129,7 +139,8 @@ public final class TabRouter<Tab: NavigationTab, R: Route> {
         if let existing = tabRouters[tab] {
             return existing
         }
-        let router = Router<R>(loggingEnabled: loggingEnabled)
+        let router = Router<R>(loggingEnabled: loggingEnabled,
+                               style: splitTabs.contains(tab) ? .split : .stack)
         tabRouters[tab] = router
         return router
     }
@@ -242,6 +253,22 @@ public final class TabRouter<Tab: NavigationTab, R: Route> {
     /// - Returns: The number of routes in the tab's navigation stack.
     public func depth(for tab: Tab) -> Int {
         tabRouters[tab]?.count ?? 0
+    }
+
+    // MARK: - Split Selections
+
+    /// Clears the selection of every split router whose selection matches a predicate.
+    ///
+    /// Covers every tab router created so far plus the ``search`` router. Use it
+    /// when the data behind a selection is removed, so no detail column keeps
+    /// showing an item that no longer exists.
+    ///
+    /// - Parameter shouldClear: Returns `true` for a selection to clear.
+    public func clearSelections(where shouldClear: (R) -> Bool) {
+        for router in tabRouters.values {
+            router.clearSelection(where: shouldClear)
+        }
+        searchRouter.clearSelection(where: shouldClear)
     }
 
     // MARK: - Reset

@@ -26,6 +26,7 @@ ARCNavigation provides a powerful yet simple navigation solution for SwiftUI app
 
 - ``Router``
 - ``Route``
+- ``NavigationStyle``
 
 ### Tab Navigation
 
@@ -46,3 +47,5 @@ ARCNavigation provides a powerful yet simple navigation solution for SwiftUI app
 
 - ``SwiftUI/View/withRouter(_:destination:)``
 - ``SwiftUI/View/withTabNavigation(_:for:destination:)``
+- ``SwiftUI/View/withSplitRouter(_:placeholder:destination:)``
+- ``SwiftUI/View/withTabSplitNavigation(_:for:placeholder:destination:)``

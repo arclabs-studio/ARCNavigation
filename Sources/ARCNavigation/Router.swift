@@ -78,7 +78,14 @@ public final class Router<R: Route> {
     ///
     /// This property is bindable and used by `NavigationStack` to control
     /// the current navigation state.
-    public var path = NavigationPath()
+    ///
+    /// When the system shortens the path through its binding (the back
+    /// button, an edge swipe), the router trims its tracked routes to match.
+    /// Only pushes made through the router are mirrored in ``currentRoutes``;
+    /// values appended by `NavigationLink(value:)` live in the path alone.
+    public var path = NavigationPath() {
+        didSet { trimRoutesToPath() }
+    }
 
     /// Enables or disables logging for navigation operations.
     ///
@@ -132,14 +139,13 @@ public final class Router<R: Route> {
     /// router.pop()
     /// ```
     public func pop() {
-        guard !routes.isEmpty else {
+        guard let poppedRoute = routes.last, !path.isEmpty else {
             if loggingEnabled {
                 logger.warning("Pop called on empty stack")
             }
             return
         }
 
-        let poppedRoute = routes.removeLast()
         path.removeLast()
 
         if loggingEnabled {
@@ -160,7 +166,6 @@ public final class Router<R: Route> {
     /// ```
     public func popToRoot() {
         let previousCount = routes.count
-        routes.removeAll()
         path.removeLast(path.count)
 
         if loggingEnabled {
@@ -193,8 +198,9 @@ public final class Router<R: Route> {
             return
         }
 
-        let countToRemove = routes.count - index - 1
-        routes.removeLast(countToRemove)
+        // Routes mirror the front of the path, so the target sits at the same
+        // index in both. Removing from the path lets didSet trim the routes.
+        let countToRemove = path.count - (index + 1)
         path.removeLast(countToRemove)
 
         if loggingEnabled {
@@ -202,6 +208,18 @@ public final class Router<R: Route> {
                                                        "routesRemoved": .public(String(countToRemove)),
                                                        "stackSize": .public(String(routes.count))])
         }
+    }
+
+    // MARK: Private Helpers
+
+    /// Drops tracked routes the path no longer holds.
+    ///
+    /// Runs after every change to ``path``, including the ones SwiftUI makes
+    /// through the binding, so ``pop()`` and ``popTo(_:)`` never remove more
+    /// elements from the path than it contains.
+    private func trimRoutesToPath() {
+        guard routes.count > path.count else { return }
+        routes.removeLast(routes.count - path.count)
     }
 
     // MARK: Testing & Debugging Helpers

@@ -25,3 +25,20 @@ struct SplitDetailRoot<R: Route, Placeholder: View, Destination: View>: View {
         }
     }
 }
+
+#if DEBUG
+
+// MARK: - Previews
+
+#Preview("Detail - Placeholder") {
+    SplitDetailRoot<PreviewRoute, Text, PreviewRoute.Destination>(selection: nil,
+                                                                  placeholder: { Text(verbatim: "Nothing selected") },
+                                                                  destination: { $0.view() })
+}
+
+#Preview("Detail - Selected") {
+    SplitDetailRoot(selection: PreviewRoute.samples.first,
+                    placeholder: { Text(verbatim: "Nothing selected") },
+                    destination: { $0.view() })
+}
+#endif

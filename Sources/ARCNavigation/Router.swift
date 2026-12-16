@@ -89,6 +89,8 @@ public final class Router<R: Route> {
     /// button, an edge swipe), the router trims its tracked routes to match.
     /// Only pushes made through the router are mirrored in ``currentRoutes``;
     /// values appended by `NavigationLink(value:)` live in the path alone.
+    /// Tracked routes mirror the front of the path, so ``popTo(_:)`` assumes
+    /// router pushes come before any `NavigationLink(value:)` pushes.
     public var path = NavigationPath() {
         didSet { trimRoutesToPath() }
     }

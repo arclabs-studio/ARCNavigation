@@ -34,3 +34,22 @@ struct RouterSplitView<R: Route, Content: View, Placeholder: View, Destination: 
         .environment(router)
     }
 }
+
+#if DEBUG
+
+// MARK: - Previews
+
+#Preview("Split - Nothing Selected") {
+    RouterSplitView(router: PreviewRoute.emptySplitRouter(),
+                    content: List(PreviewRoute.samples, id: \.self) { Text(verbatim: $0.title) },
+                    placeholder: { Text(verbatim: "Nothing selected") },
+                    destination: { $0.view() })
+}
+
+#Preview("Split - Item Selected") {
+    RouterSplitView(router: PreviewRoute.selectedSplitRouter(),
+                    content: List(PreviewRoute.samples, id: \.self) { Text(verbatim: $0.title) },
+                    placeholder: { Text(verbatim: "Nothing selected") },
+                    destination: { $0.view() })
+}
+#endif

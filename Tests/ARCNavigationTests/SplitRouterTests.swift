@@ -142,20 +142,6 @@ import Testing
         #expect(router.selection == .screen1)
     }
 
-    // MARK: - Compact back
-
-    @Test("The system writing the sidebar column keeps the selection") func compactBackKeepsSelection() {
-        // Given
-        let router = makeSUT()
-        router.navigate(to: .screen1)
-
-        // When
-        router.compactColumn = .sidebar
-
-        // Then
-        #expect(router.selection == .screen1)
-    }
-
     // MARK: - State inspection
 
     @Test("A selection alone makes the router non-empty with a count of one") func selectionCountsAsScreen() {

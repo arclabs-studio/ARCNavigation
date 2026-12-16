@@ -309,6 +309,15 @@ again. ``Router/isEmpty`` and ``TabRouter/isShowingDetail`` count the
 selection, so on a collapsed width they report a detail even while the
 sidebar is on top.
 
+### Medium Widths
+
+Between the compact and wide layouts, such as the inner display of a
+foldable iPhone in portrait, the split view keeps both columns but shows
+only the detail. The sidebar opens from the toolbar button. The package
+leaves column visibility to the system, so this matches iPad in portrait.
+Both columns show side by side once the window is wide enough, such as the
+same display in landscape.
+
 ### Keeping Selections Valid
 
 When the item behind a selection is deleted, clear it so the detail column

@@ -41,7 +41,9 @@ struct MainTabView: View {
 
     private var exploreTab: some View {
         ExploreView()
-            .withTabNavigation(coordinator.tabRouter, for: .explore) { route in
+            .withTabSplitNavigation(coordinator.tabRouter, for: .explore) {
+                ContentUnavailableView("Select an Item", systemImage: "number.circle")
+            } destination: { route in
                 coordinator.makeView(for: route)
             }
             .tabItem {

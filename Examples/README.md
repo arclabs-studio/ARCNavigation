@@ -42,6 +42,11 @@ xcodegen generate
 - **popToRoot()**: Return to the root view
 - **popTo(_:)**: Navigate back to a specific route
 
+### Split Navigation
+- **TabRouter(splitTabs:)**: The Explore tab uses a split router
+- **withTabSplitNavigation**: List and detail side by side on wide windows, with a placeholder until an item is selected
+- **Collapsed widths**: On narrow windows selecting an item pushes the detail as before
+
 ### Stack Inspection
 - **currentRoutes**: Access all routes in the stack for debugging
 - **count**: Number of routes in the stack
@@ -54,4 +59,5 @@ xcodegen generate
 | **Home** | Main hub with user list and quick actions |
 | **Profile** | Shows user data passed via associated value |
 | **Settings** | Displays stack debug info with `currentRoutes` |
+| **Explore** | Split navigation: the detail shows beside the list on wide windows |
 | **Detail** | Recursive navigation with incrementing IDs |

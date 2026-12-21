@@ -10,12 +10,13 @@ import SwiftUI
 
 /// Central navigation coordinator for the example application.
 /// Demonstrates the `TabCoordinator` protocol with `TabRouter`.
+/// The Explore tab uses split navigation, so its detail sits beside the list on wide windows.
 @Observable
 @MainActor
 final class AppCoordinator: TabCoordinator {
     // MARK: - Properties
 
-    let tabRouter = TabRouter<AppTab, AppRoute>(initialTab: .home)
+    let tabRouter = TabRouter<AppTab, AppRoute>(initialTab: .home, splitTabs: [.explore])
 
     // MARK: - TabCoordinator
 

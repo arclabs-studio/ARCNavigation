@@ -187,6 +187,33 @@ struct ProfileView: View {
 }
 ```
 
+## Split Navigation on Wide Screens
+
+On wide windows, such as an iPad or the inner display of a foldable iPhone,
+a collection can sit beside its detail instead of pushing over it. Create
+the router with ``NavigationStyle/split`` and host it with
+``SwiftUI/View/withSplitRouter(_:placeholder:destination:)``:
+
+```swift
+@State private var router = Router<AppRoute>(style: .split)
+
+var body: some View {
+    LibraryView()
+        .navigationSplitViewColumnWidth(min: 360, ideal: 420, max: 560)
+        .withSplitRouter(router) {
+            ContentUnavailableView("Select an item", systemImage: "square.grid.2x2")
+        } destination: { route in
+            route.view()
+        }
+}
+```
+
+Call sites do not change: ``Router/navigate(to:)`` now selects the route
+instead of pushing it, and ``Router/pop()`` clears the selection. When the
+window is narrow the split view collapses into one column and behaves like a
+push. For tabs, list them in `TabRouter(splitTabs:)` and use
+``SwiftUI/View/withTabSplitNavigation(_:for:placeholder:destination:)``.
+
 ## Next Steps
 
 - Learn about <doc:AdvancedUsage> including MVVM integration and complex flows

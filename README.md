@@ -3,7 +3,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6.0-orange.svg)
 ![Platforms](https://img.shields.io/badge/Platforms-iOS%2017%2B%20%7C%20macOS%2014%2B%20%7C%20tvOS%2017%2B%20%7C%20watchOS%2010%2B-blue.svg)
 ![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-orange.svg)
-![Version](https://img.shields.io/badge/Version-1.1.0-blue.svg)
+![Version](https://img.shields.io/badge/Version-1.2.0-blue.svg)
 
 **A type-safe, testable SwiftUI navigation system for modern iOS apps.**
 
@@ -21,6 +21,7 @@ Built with Swift 6 and strict concurrency compliance, ARCNavigation integrates s
 
 - ✅ **Type-Safe Navigation** - Define routes as enum cases with associated values
 - ✅ **Tab Navigation** - Per-tab navigation stacks with `TabRouter` and `NavigationTab`
+- ✅ **Split Navigation** - List and detail side by side on wide windows with `NavigationSplitView`
 - ✅ **Coordinator Pattern** - Centralized route-to-view mapping with `Coordinator` protocol
 - ✅ **Observable State** - Uses `@Observable` for efficient SwiftUI integration
 - ✅ **Fully Testable** - Test navigation flows without UI, using simple assertions
@@ -175,6 +176,38 @@ TabView(selection: $tabRouter.selectedTab) {
 }
 ```
 
+### Split Navigation
+
+On wide windows, such as iPad or the inner display of iPhone Duo, a list can sit beside its
+detail instead of pushing over it. Create the router with `style: .split` and host it with
+`withSplitRouter`:
+
+```swift
+@State private var router = Router<AppRoute>(style: .split)
+
+LibraryView()
+    .withSplitRouter(router) {
+        ContentUnavailableView("Select an item", systemImage: "square.grid.2x2")
+    } destination: { route in
+        route.view()
+    }
+```
+
+Call sites do not change: `navigate(to:)` selects the route instead of pushing it, and `pop()`
+clears the selection. On narrow windows the split view collapses into one column and pushes as
+before. For tabs, list them in `TabRouter(splitTabs:)` and use `withTabSplitNavigation`:
+
+```swift
+@State private var tabRouter = TabRouter<AppTab, AppRoute>(splitTabs: [.explore])
+
+ExploreView()
+    .withTabSplitNavigation(tabRouter, for: .explore) {
+        ContentUnavailableView("Select an item", systemImage: "square.grid.2x2")
+    } destination: { route in
+        route.view()
+    }
+```
+
 ### Coordinator Pattern
 
 For more complex apps, use `TabCoordinator` to centralize view creation:
@@ -222,12 +255,16 @@ ARCNavigation/
 │       ├── NavigationTab.swift    # Protocol for tab definitions
 │       ├── TabRouter.swift        # Per-tab navigation manager
 │       ├── Coordinator.swift      # Coordinator and TabCoordinator protocols
-│       ├── View+Router.swift      # SwiftUI View extension (.withRouter)
-│       └── View+TabRouter.swift   # SwiftUI View extension (.withTabNavigation)
+│       ├── NavigationStyle.swift  # Stack or split presentation of a router
+│       ├── RouterSplitView.swift  # NavigationSplitView host for split routers
+│       ├── SplitDetailRoot.swift  # Detail column: placeholder or the selected route
+│       ├── View+Router.swift      # SwiftUI View extension (.withRouter, .withSplitRouter)
+│       └── View+TabRouter.swift   # SwiftUI View extension (.withTabNavigation, .withTabSplitNavigation)
 ├── Tests/
 │   └── ARCNavigationTests/
 │       ├── RouterTests.swift      # Router tests
 │       ├── TabRouterTests.swift   # TabRouter tests
+│       ├── SplitRouterTests.swift # Split navigation tests
 │       └── CoordinatorTests.swift # Coordinator tests
 ├── Examples/
 │   └── ExampleApp/                # Standalone demo Xcode project

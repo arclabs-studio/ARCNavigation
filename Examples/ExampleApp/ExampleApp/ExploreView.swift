@@ -8,7 +8,10 @@
 import ARCNavigation
 import SwiftUI
 
-/// Explore tab root view demonstrating navigation within a specific tab.
+/// Explore tab root view demonstrating split navigation within a tab.
+///
+/// `navigate(to:)` selects the item: on wide windows the detail shows beside the list,
+/// and on narrow windows it pushes as usual.
 struct ExploreView: View {
     // MARK: - Properties
 

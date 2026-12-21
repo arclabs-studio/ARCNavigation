@@ -5,6 +5,41 @@ All notable changes to ARCNavigation will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-21
+
+### Added
+
+- **Split navigation.** `NavigationStyle` (`.stack`, `.split`) and `Router(loggingEnabled:style:)`.
+  A split router keeps the shown route in `selection` and drives a `NavigationSplitView`'s
+  `preferredCompactColumn` through `compactColumn`. `navigate(to:)` selects, `pop()` pops the
+  detail stack and then clears the selection, `popTo(selection)` clears the detail stack and
+  `popToRoot()` clears both. Going back on a collapsed split view keeps the selection.
+- `Router.clearSelection(where:)` and `TabRouter.clearSelections(where:)` drop selections whose
+  data no longer exists, across every tab and the search router.
+- `TabRouter(initialTab:loggingEnabled:splitTabs:searchStyle:)` chooses the style of each tab's
+  router and of the search router.
+- `View.withSplitRouter(_:placeholder:destination:)` and
+  `View.withTabSplitNavigation(_:for:placeholder:destination:)` host a split router in a balanced
+  `NavigationSplitView` with a placeholder when nothing is selected
+  ([#26](https://github.com/arclabs-studio/ARCNavigation/pull/26)).
+
+### Changed
+
+- `Router.isEmpty` and `Router.count` count the selection, so `TabRouter.isShowingDetail`,
+  `hasAnyNavigation` and `depth(for:)` do too. Stack routers never select, so their values are
+  unchanged ([#26](https://github.com/arclabs-studio/ARCNavigation/pull/26)).
+
+### Fixed
+
+- `Router` no longer traps when `pop()` or `popTo(_:)` runs after the system shortened `path`
+  through the `NavigationStack` binding (back button, edge swipe). `path` now trims the tracked
+  routes in `didSet` ([#26](https://github.com/arclabs-studio/ARCNavigation/pull/26)).
+
+### Examples
+
+- The demo app's Explore tab uses split navigation, and the README documents `withSplitRouter` and
+  `withTabSplitNavigation` ([#27](https://github.com/arclabs-studio/ARCNavigation/pull/27)).
+
 ## [1.1.0] - 2026-11-06
 
 ### Added

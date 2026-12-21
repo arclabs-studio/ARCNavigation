@@ -5,7 +5,7 @@ All notable changes to ARCNavigation will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-21
 
 ### Added
 
@@ -20,19 +20,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   router and of the search router.
 - `View.withSplitRouter(_:placeholder:destination:)` and
   `View.withTabSplitNavigation(_:for:placeholder:destination:)` host a split router in a balanced
-  `NavigationSplitView` with a placeholder when nothing is selected.
+  `NavigationSplitView` with a placeholder when nothing is selected
+  ([#26](https://github.com/arclabs-studio/ARCNavigation/pull/26)).
 
 ### Changed
 
 - `Router.isEmpty` and `Router.count` count the selection, so `TabRouter.isShowingDetail`,
   `hasAnyNavigation` and `depth(for:)` do too. Stack routers never select, so their values are
-  unchanged.
+  unchanged ([#26](https://github.com/arclabs-studio/ARCNavigation/pull/26)).
 
 ### Fixed
 
 - `Router` no longer traps when `pop()` or `popTo(_:)` runs after the system shortened `path`
   through the `NavigationStack` binding (back button, edge swipe). `path` now trims the tracked
-  routes in `didSet`.
+  routes in `didSet` ([#26](https://github.com/arclabs-studio/ARCNavigation/pull/26)).
+
+### Examples
+
+- The demo app's Explore tab uses split navigation, and the README documents `withSplitRouter` and
+  `withTabSplitNavigation` ([#27](https://github.com/arclabs-studio/ARCNavigation/pull/27)).
 
 ## [1.1.0] - 2026-11-06
 

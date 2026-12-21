@@ -48,6 +48,36 @@ extension View {
                            content: self,
                            destination: destination)
     }
+
+    /// Hosts one tab's split-style router in a `NavigationSplitView`.
+    ///
+    /// The tab must be listed in the `splitTabs` the ``TabRouter`` was created
+    /// with. The view this modifier is applied to becomes the sidebar; the
+    /// detail column shows the tab router's ``Router/selection``, or
+    /// `placeholder` when nothing is selected. Both the tab's ``Router`` and
+    /// the ``TabRouter`` are injected into the environment.
+    ///
+    /// The package sets no column widths. Apply
+    /// `.navigationSplitViewColumnWidth(min:ideal:max:)` to the sidebar content.
+    ///
+    /// - Parameters:
+    ///   - tabRouter: The tab router managing navigation.
+    ///   - tab: A tab listed in the tab router's `splitTabs`.
+    ///   - placeholder: The detail shown when nothing is selected.
+    ///   - destination: The view for each route.
+    /// - Returns: A view hosted in a navigation split view.
+    public func withTabSplitNavigation<Tab: NavigationTab, R: Route>(_ tabRouter: TabRouter<Tab, R>,
+                                                                     for tab: Tab,
+                                                                     @ViewBuilder placeholder: @escaping ()
+                                                                         -> some View,
+                                                                     @ViewBuilder destination: @escaping (R)
+                                                                         -> some View)
+    -> some View {
+        let router = tabRouter.router(for: tab)
+        assert(router.style == .split, "withTabSplitNavigation needs the tab listed in TabRouter's splitTabs")
+        return RouterSplitView(router: router, content: self, placeholder: placeholder, destination: destination)
+            .environment(tabRouter)
+    }
 }
 
 // MARK: - Private Navigation Stack Wrapper
